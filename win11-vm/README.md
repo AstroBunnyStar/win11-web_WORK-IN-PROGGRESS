@@ -1088,7 +1088,38 @@ spinner.
 **Overlays saved (all under `/tmp/w11/`):** `w11-disk.overlay.ovlY` (MD5
 `3193322ce395e84861a0412978630a95`, run Y end: lock screen up, trims on,
 idle; the best base so far), `ovlZ2` (run Z2 at 505 s, `ovlY` + patch),
-`ovlZ3` (run Z3 at kill time), `ovlD` (run D).
+`ovlZ3` (run Z3 at kill time), `ovlD` (run D, live).
+
+#### Run D: lock screen, sign-in screen, and the Win+U console (from `ovlY`, no setup patch)
+
+Run D started at 20:45:17 from a copy of `ovlY` (no setup patch),
+`MEM_MB=3072`, `PAGEFILE_DISK=none`. The host was busy (Discord, a browser
+and other apps), so the boot was slower than run Y.
+
+| Time (host) | Event |
+| --- | --- |
+| 20:45:17 | start |
+| 20:48:08 - 21:01:33 | TianoCore and boot manager splash (14.8 kB shots) |
+| 21:02:12 - 21:15:13 | arc spinner on black (6.2-6.5 kB shots) |
+| 21:15:33 | black screen (6002 B), 19-20 processes, `LogonUI.exe` and `dwm.exe` in the list |
+| 21:28:40 | `Shift` pressed; the lock picture showed at 21:29:44 (shot-133, 714,603 B) |
+| 21:29:44 - 21:32:25 | `left` four times: lock picture, then the same picture without the clock (709,655 B), then the sign-in screen at 21:32:25 (shot-145, 633,760 B: Administrator tile, password box focused, tiles Administrator and Lunamix) |
+| 21:33:24 - 21:34:58 | `Win+U` pressed: the password box goes away (tile-only screen, 629,384 B), then the lock picture returns (714,399 B). No dialog, no desktop. This is the automatic sign-in attempt from the `Winlogon` auto-logon values (`AutoAdminLogon=1`, password `Passw0rd123`), the same as in run X |
+| 21:35:25 - 21:45:58 | `left` and `Win+U` at the lock screen: sign-in screen, then the tile-only screen for about 5 min, then the lock picture at 21:45:19, then the utilman console window at 21:45:58 (shot-195, 419,417 B, title `C:\Windows\System32\utilman.exe`) |
+| 21:45:58 - 21:51 | the console window is black with a cursor at the top left; the `C:\Windows\System32>` prompt is not drawn. `echo ok` + Enter (twice) and `dir` + Enter changed nothing. A mouse click gave the window focus (pointer on its title bar); still no text |
+
+The process probe shows why the console comes late: `Utilman.exe` (the copy of
+`cmd.exe`) and `conhost.exe` start at once (probe at 3340 s: `1940:Utilman.exe`,
+`940:conhost.exe`, `408:Utilman.exe`, `1252:conhost.exe`) and a third pair
+(`1340`, `1440`) at 3416 s. The window only shows after the logon screen returns
+to the lock picture (as in run X, where it took 2 min 13 s). In run D its text
+area stayed empty, so no command could be run and the Security event log was
+not read in this run. The emulator was left running.
+
+**Run D numbers:** boot to lock picture 44 min 27 s (20:45:17 to 21:29:44) at
+3072 MiB on a busy host; lock picture to sign-in screen 2 min 41 s; sign-in
+screen to automatic attempt 1 min 23 s; automatic attempt to lock picture
+1 min 10 s; no account reached a desktop; no error dialog text was shown.
 
 #### Trim before/after table (no trim has a measured gain yet)
 
