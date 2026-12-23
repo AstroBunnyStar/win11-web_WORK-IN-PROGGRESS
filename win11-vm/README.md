@@ -1104,13 +1104,47 @@ and other apps), so the boot was slower than run Y.
 | 21:15:33 | black screen (6002 B), 19-20 processes, `LogonUI.exe` and `dwm.exe` in the list |
 | 21:28:40 | `Shift` pressed; the lock picture showed at 21:29:44 (shot-133, 714,603 B) |
 | 21:29:44 - 21:32:25 | `left` four times: lock picture, then the same picture without the clock (709,655 B), then the sign-in screen at 21:32:25 (shot-145, 633,760 B: Administrator tile, password box focused, tiles Administrator and Lunamix) |
-| 21:33:24 - 21:34:58 | `Win+U` pressed: the password box goes away (tile-only screen, 629,384 B), then the lock picture returns (714,399 B). No dialog, no desktop. This is the automatic sign-in attempt from the `Winlogon` auto-logon values (`AutoAdminLogon=1`, password `Passw0rd123`), the same as in run X |
+| 21:33:24 - 21:34:58 | `Win+U` pressed: the password box goes away (tile-only screen, 629,384 B), then the lock picture returns (714,399 B). No dialog, no desktop. The tile-only screen is the same as the one after a password submit in run X (18:49:14); the Winlogon key has no auto-logon values (see the offline checks below), so the cause is not known |
 | 21:35:25 - 21:45:58 | `left` and `Win+U` at the lock screen: sign-in screen, then the tile-only screen for about 5 min, then the lock picture at 21:45:19, then the utilman console window at 21:45:58 (shot-195, 419,417 B, title `C:\Windows\System32\utilman.exe`) |
 | 21:45:58 - 21:52 | the console window is black with a cursor at the top left; the `C:\Windows\System32>` prompt is not drawn. `echo ok` + Enter (twice) and `dir` + Enter changed nothing. A mouse click at 21:49:07 put the pointer on the title bar, and at 21:50:58 the window went full screen; the text area stayed black and `echo ok` + Enter again changed nothing |
 
+| 21:53:57 - 21:54:07 | `echo ok > C:\w11ok.txt & wevtutil qe Security /c:5 /rd:true /f:text > C:\w11sec.txt` typed into the console, then Enter |
+| 21:54:30, 21:57:29, 22:00:31 | overlay saves: `C:\w11ok.txt`, `C:\w11sec.txt` and `C:\Windows\System32\w11ok.txt` are not on the disk. The commands did not run |
+| 21:59:36 - 21:59:38 | `echo ok>w11ok.txt` typed, then Enter: the console window is gone and the screen is black (6002 B); from 22:03:35 it is black with the pointer (6346 B) |
+| 22:03:35 - 22:04 | `escape` and `shift` pressed: the black screen with the pointer stays. No console, no prompt |
+
 A copy of the run D overlay at 21:51 is `/tmp/w11/w11-disk.overlay.runD`
 (429,891,169 bytes): lock screen reached, sign-in screen shown, three
-`Utilman.exe` + `conhost.exe` pairs running, console window on screen.
+`Utilman.exe` + `conhost.exe` pairs running, console window on screen. A
+second copy at 22:04 is `/tmp/w11/w11-disk.overlay.runD2` (430,039,009 bytes;
+black screen with the pointer).
+
+**Console: none of the tries worked.** Click into the window (maximized the
+window, 21:50:58), typing (five commands), a second and third `Win+U` press: the
+text area stayed black, and no typed command wrote a file. The window needs
+no new cmd launch: three `Utilman.exe` + `conhost.exe` pairs were running.
+The offline log read did not work either: the `Logs` folder of
+`Windows\System32\winevt` has no readable index entries in the overlay reader
+(0 entries), so the event log files could not be opened that way.
+
+**Offline checks of `ovlY` and `ovlD` (registry, SAM, SECURITY, files):**
+
+| Check | Value in `ovlY` and `ovlD` |
+| --- | --- |
+| `Winlogon` (`SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon`) | `AutoAdminLogon` absent; `DefaultUserName` = ""; `DefaultDomainName` = ""; `CachedLogonsCount` = "10"; `ForceUnlockLogon` = 0. No auto-logon is configured |
+| Group Policy keys (`Policies\Microsoft\Windows\System`, `...\NetworkProvider`, `Policies\Microsoft\Windows NT\CurrentVersion\Winlogon`) | present, no values: no policy names a domain. `Microsoft\Windows\CurrentVersion\Policies\System` holds the normal UAC values only |
+| `ProfileList` | only `S-1-5-18`, `S-1-5-19`, `S-1-5-20`. No key for `S-1-5-21-641161719-2719571389-1104158424-500` (Administrator) or `-1000` (Lunamix); no `C:\Users\Administrator` and no `C:\Users\Lunamix` folder on the disk |
+| `LogonUI` (`Authentication\LogonUI`) | `SelectedUserSID` = `S-1-5-21-641161719-2719571389-1104158424-500` |
+| `SECURITY\Cache` | `NL$1` to `NL$10` (168 bytes each) and `NL$Control`: 10 cached domain logon entries |
+| `SECURITY\Policy` | `PolAcDmN` = `MINWINPC` (= `ComputerName`); `PolAcDmS` = `S-1-5-21-641161719-2719571389-1104158424`; `PolPrDmN` and `PolPrDmS` absent |
+| `SAM\Domains\Account\Users\Names` | local accounts `Administrator` (RID 500), `Lunamix` (1000), `Guest` (501), `DefaultAccount` (503), `WDAGUtilityAccount` (504) |
+| `ControlSet001\Control\Lsa` | `LimitBlankPasswordUse` = 1, `NoLmHash` = 1; `MSV1_0`: `NtlmMinClientSec` = `NtlmMinServerSec` = 536870912 (0x20000000) |
+| `Services\Netlogon\Parameters` | `RequireSignOrSeal` = 1, `RequireStrongKey` = 1, `DisablePasswordChange` = 0 |
+
+The registry and SAM data do not explain the logon failure ("Welcome" then
+"The specified domain either does not exist or could not be contacted."): the
+accounts are local SAM accounts, no policy names a domain, and no auto-logon
+is configured. The Security event log was not read.
 
 The process probe shows why the console comes late: `Utilman.exe` (the copy of
 `cmd.exe`) and `conhost.exe` start at once (probe at 3340 s: `1940:Utilman.exe`,
@@ -1122,7 +1156,7 @@ not read in this run. The emulator was left running.
 
 **Run D numbers:** boot to lock picture 44 min 27 s (20:45:17 to 21:29:44) at
 3072 MiB on a busy host; lock picture to sign-in screen 2 min 41 s; sign-in
-screen to automatic attempt 1 min 23 s; automatic attempt to lock picture
+screen to tile-only screen 1 min 23 s; tile-only screen to lock picture
 1 min 10 s; no account reached a desktop; no error dialog text was shown.
 
 #### Trim before/after table (no trim has a measured gain yet)
