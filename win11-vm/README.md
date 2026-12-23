@@ -1106,7 +1106,11 @@ and other apps), so the boot was slower than run Y.
 | 21:29:44 - 21:32:25 | `left` four times: lock picture, then the same picture without the clock (709,655 B), then the sign-in screen at 21:32:25 (shot-145, 633,760 B: Administrator tile, password box focused, tiles Administrator and Lunamix) |
 | 21:33:24 - 21:34:58 | `Win+U` pressed: the password box goes away (tile-only screen, 629,384 B), then the lock picture returns (714,399 B). No dialog, no desktop. This is the automatic sign-in attempt from the `Winlogon` auto-logon values (`AutoAdminLogon=1`, password `Passw0rd123`), the same as in run X |
 | 21:35:25 - 21:45:58 | `left` and `Win+U` at the lock screen: sign-in screen, then the tile-only screen for about 5 min, then the lock picture at 21:45:19, then the utilman console window at 21:45:58 (shot-195, 419,417 B, title `C:\Windows\System32\utilman.exe`) |
-| 21:45:58 - 21:51 | the console window is black with a cursor at the top left; the `C:\Windows\System32>` prompt is not drawn. `echo ok` + Enter (twice) and `dir` + Enter changed nothing. A mouse click gave the window focus (pointer on its title bar); still no text |
+| 21:45:58 - 21:52 | the console window is black with a cursor at the top left; the `C:\Windows\System32>` prompt is not drawn. `echo ok` + Enter (twice) and `dir` + Enter changed nothing. A mouse click at 21:49:07 put the pointer on the title bar, and at 21:50:58 the window went full screen; the text area stayed black and `echo ok` + Enter again changed nothing |
+
+A copy of the run D overlay at 21:51 is `/tmp/w11/w11-disk.overlay.runD`
+(429,891,169 bytes): lock screen reached, sign-in screen shown, three
+`Utilman.exe` + `conhost.exe` pairs running, console window on screen.
 
 The process probe shows why the console comes late: `Utilman.exe` (the copy of
 `cmd.exe`) and `conhost.exe` start at once (probe at 3340 s: `1940:Utilman.exe`,
