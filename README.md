@@ -101,15 +101,18 @@ further disk or I/O-port traffic, so the transport only changes how fast those
 
 ## Status
 
-The Windows 11 installer boots through OVMF, Windows Boot Manager runs
-`winload`, which performs 1,247 AHCI reads (106,554,880 bytes) and hands off to
-the kernel. The kernel then spins forever in a 28-byte loop at kernel RVA
-`0x14609c`-`0x1460b8`, before initialising any driver: no further disk I/O, no
-I/O-port traffic, and the screen stays on the TianoCore text. Disk, TPM, host
-clock, CPU feature level (v1/v2/v3), chipset (q35/i440fx) and core count were
-each varied without changing the wedge.
+The v64 runtime in `v64/` boots the installed Windows 11 image to the lock
+screen in the Node driver (`oobe.mjs`, run with `MEM_MB=3072`): boot to the
+lock picture took 25 min 07 s in the last good run (run Y) and 34 min 23 s in
+run W without the trims. No account has reached a desktop yet: the sign-in
+stops at "Welcome" and then shows "The specified domain either does not exist
+or could not be contacted."
 
-**The page and the machine are real; Windows 11 does not boot yet.**
+Boot numbers, run logs and the trim before/after table (no trim has a measured
+gain yet) are in [win11-vm/README.md](win11-vm/README.md).
+
+**The page and the machine are real; Windows 11 reaches the lock screen but
+not a desktop yet.**
 
 ## Page options
 
