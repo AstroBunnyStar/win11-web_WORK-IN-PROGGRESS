@@ -1110,8 +1110,8 @@ and other apps), so the boot was slower than run Y.
 
 | 21:53:57 - 21:54:07 | `echo ok > C:\w11ok.txt & wevtutil qe Security /c:5 /rd:true /f:text > C:\w11sec.txt` typed into the console, then Enter |
 | 21:54:30, 21:57:29, 22:00:31 | overlay saves: `C:\w11ok.txt`, `C:\w11sec.txt` and `C:\Windows\System32\w11ok.txt` are not on the disk. The commands did not run |
-| 21:59:36 - 21:59:38 | `echo ok>w11ok.txt` typed, then Enter: the console window is gone and the screen is black (6002 B); from 22:03:35 it is black with the pointer (6346 B) |
-| 22:03:35 - 22:04 | `escape` and `shift` pressed: the black screen with the pointer stays. No console, no prompt |
+| 21:59:36 - 21:59:38 | `echo ok>w11ok.txt` typed, then Enter: the screen goes black (6002 B) = display sleep; from 22:03:35 it is black with the pointer (6346 B) |
+| 22:03:35 - 22:03:59 | `escape` and `shift` pressed: the screen wakes and shows the two console windows with text (see below) |
 
 A copy of the run D overlay at 21:51 is `/tmp/w11/w11-disk.overlay.runD`
 (429,891,169 bytes): lock screen reached, sign-in screen shown, three
@@ -1119,13 +1119,24 @@ A copy of the run D overlay at 21:51 is `/tmp/w11/w11-disk.overlay.runD`
 second copy at 22:04 is `/tmp/w11/w11-disk.overlay.runD2` (430,039,009 bytes;
 black screen with the pointer).
 
-**Console: none of the tries worked.** Click into the window (maximized the
-window, 21:50:58), typing (five commands), a second and third `Win+U` press: the
-text area stayed black, and no typed command wrote a file. The window needs
-no new cmd launch: three `Utilman.exe` + `conhost.exe` pairs were running.
-The offline log read did not work either: the `Logs` folder of
-`Windows\System32\winevt` has no readable index entries in the overlay reader
-(0 entries), so the event log files could not be opened that way.
+**Console: the screen was asleep, not the console.** The black screen was the
+display sleep state. A key press (`escape`, `shift` at 22:03:35) showed, at
+22:03:59, two console windows with text: the maximized `utilman.exe - dir`
+window with the output of the earlier `dir` command (it scrolled for about
+7 min) and a second `utilman.exe` window with the banner and the
+`C:\Windows\System32>` prompt. The typed line was held in the buffer and ran
+when `dir` ended. So: the click into the window was not needed; the `.\` and
+Enter presses plus the key to wake the screen were enough. The display sleeps
+after about 5 min without input and a key press wakes it.
+
+Commands and results (read from the 22:12:28 and 22:15:33 overlay saves):
+
+| Command | Result |
+| --- | --- |
+| `echo ok>w11ok.txt` | `C:\w11ok.txt` = 4 bytes ("ok") |
+| `wevtutil qe Security /c:8 /rd:true /f:text > C:\w11sec.txt & echo ok>C:\w11ok.txt` | screen: "Failed to open event query. The RPC server is unavailable."; `C:\w11sec.txt` = 0 bytes. The Windows Event Log service does not run, so the Security event log cannot be read (and the `Logs` folder is empty: 0 entries in the overlay reader) |
+| `dir C:\Users > C:\w11usr.txt` | `C:\Users` holds only `Public`: no `Administrator` and no `Lunamix` profile folder |
+| `sc query EventLog > C:\w11el.txt`, `net start EventLog > C:\w11el2.txt`, `net user > C:\w11nu.txt` | the three files were made (276, 88 and 286 bytes) but hold zeros only; no answer was read |
 
 **Offline checks of `ovlY` and `ovlD` (registry, SAM, SECURITY, files):**
 
