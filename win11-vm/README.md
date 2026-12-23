@@ -1157,6 +1157,37 @@ The registry and SAM data do not explain the logon failure ("Welcome" then
 accounts are local SAM accounts, no policy names a domain, and no auto-logon
 is configured. The Security event log was not read.
 
+#### Run D, 22:17 - 22:31: service queries, and a guest hang
+
+| Time (host) | Command | Result |
+| --- | --- | --- |
+| 22:17:33 - 22:21:29 | `(sc query RpcSs & sc query DcomLaunch & sc query EventLog & sc query ProfSvc & sc query UserManager & sc query StateRepository & sc query LanmanWorkstation) > C:\t1.txt 2>&1` | `C:\t1.txt` (1,957 bytes): `RpcSs`, `DcomLaunch`, `EventLog`, `ProfSvc` = `4 RUNNING`; `UserManager` = `1 STOPPED`; `StateRepository` = `1 STOPPED`. The `LanmanWorkstation` query did not finish |
+
+The guest then hung: the clock interrupt count in the emulator log stopped at
+22:19:06 (200,000 interrupts), the screen froze at 22:19:18 (47,330 B shot),
+and the process list still held two `sc.exe` plus `net.exe` and `net1.exe`.
+Eleven minutes of waiting changed nothing. The run was stopped at 22:31 (node
+pid 7936); the last overlay save is 22:30:29 (copy:
+`/tmp/w11/w11-disk.overlay.ovlD-end`, 430,347,361 bytes).
+
+So at 22:20 `EventLog` was `RUNNING` (the earlier `wevtutil` failure with "The
+RPC server is unavailable" was at about 22:08, before `net start EventLog` ran
+at about 22:15), `RpcSs` and `ProfSvc` were `RUNNING`, and `UserManager` and
+`StateRepository` were `STOPPED`. The results of `net start UserManager` and
+`net start StateRepository` were not read (no file before the hang).
+
+#### Run E: offline auto-logon values (started 22:33)
+
+From a copy of `runD3` (`/tmp/w11/w11-disk.overlay.ovlE`) four REG_SZ values
+were added offline to `SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon`
+with `/tmp/w11/addval.mjs` (new cells from zero-filled free cells;
+`DefaultUserName` and `DefaultDomainName` held inline 2-byte empty data and
+got new data cells): `AutoAdminLogon` = `1`, `DefaultUserName` = `Lunamix`,
+`DefaultPassword` = `lunamix123`, `DefaultDomainName` = `MINWINPC`. All four
+read back from the overlay as written (28 values in the key). Run E started at
+22:33 with `MEM_MB=3072`, `PAGEFILE_DISK=none`, `SAVE_EVERY=180`, no key
+presses planned.
+
 The process probe shows why the console comes late: `Utilman.exe` (the copy of
 `cmd.exe`) and `conhost.exe` start at once (probe at 3340 s: `1940:Utilman.exe`,
 `940:conhost.exe`, `408:Utilman.exe`, `1252:conhost.exe`) and a third pair
