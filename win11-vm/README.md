@@ -1176,7 +1176,12 @@ at about 22:15), `RpcSs` and `ProfSvc` were `RUNNING`, and `UserManager` and
 `StateRepository` were `STOPPED`. The results of `net start UserManager` and
 `net start StateRepository` were not read (no file before the hang).
 
-#### Run E: offline auto-logon values (started 22:33)
+**Run D numbers:** boot to lock picture 44 min 27 s (20:45:17 to 21:29:44) at
+3072 MiB on a busy host; lock picture to sign-in screen 2 min 41 s; sign-in
+screen to tile-only screen 1 min 23 s; tile-only screen to lock picture
+1 min 10 s; no account reached a desktop; no error dialog text was shown.
+
+#### Run E: offline auto-logon values (started 22:34)
 
 From a copy of `runD3` (`/tmp/w11/w11-disk.overlay.ovlE`) four REG_SZ values
 were added offline to `SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon`
@@ -1185,21 +1190,79 @@ with `/tmp/w11/addval.mjs` (new cells from zero-filled free cells;
 got new data cells): `AutoAdminLogon` = `1`, `DefaultUserName` = `Lunamix`,
 `DefaultPassword` = `lunamix123`, `DefaultDomainName` = `MINWINPC`. All four
 read back from the overlay as written (28 values in the key). Run E started at
-22:33 with `MEM_MB=3072`, `PAGEFILE_DISK=none`, `SAVE_EVERY=180`, no key
-presses planned.
+22:34 with `MEM_MB=3072`, `PAGEFILE_DISK=none`, `SAVE_EVERY=180`, no keys at
+first. Log and shots: `/tmp/w11/run-e.log`, `/tmp/w11/e-shots/` (one shot per
+20 s).
 
-The process probe shows why the console comes late: `Utilman.exe` (the copy of
-`cmd.exe`) and `conhost.exe` start at once (probe at 3340 s: `1940:Utilman.exe`,
-`940:conhost.exe`, `408:Utilman.exe`, `1252:conhost.exe`) and a third pair
-(`1340`, `1440`) at 3416 s. The window only shows after the logon screen returns
-to the lock picture (as in run X, where it took 2 min 13 s). In run D its text
-area stayed empty, so no command could be run and the Security event log was
-not read in this run. The emulator was left running.
+| Point (emulator log / shot sizes) | Run E |
+| --- | --- |
+| `ntoskrnl` found / clock timer armed | 59.0 s / 75.4 s |
+| firmware splash and boot manager (~14.7-15.0 kB shots) | to about 250 s |
+| arc spinner (6.2-6.5 kB shots) | about 260-540 s |
+| 20 processes, `LogonUI.exe` 324, `dwm.exe` 8 | from 545.6 s |
+| black screen (6002 B shots) | about 560-650 s, then from about 800 s |
+| "Please wait" (7.5-8.8 kB shots) | about 660-790 s |
 
-**Run D numbers:** boot to lock picture 44 min 27 s (20:45:17 to 21:29:44) at
-3072 MiB on a busy host; lock picture to sign-in screen 2 min 41 s; sign-in
-screen to tile-only screen 1 min 23 s; tile-only screen to lock picture
-1 min 10 s; no account reached a desktop; no error dialog text was shown.
+One `Shift` press at 1638.2 s was read by the guest (key buffer 2 -> 0), but
+the log stopped at 1652.8 s and the emulator process was gone: the host
+computer had disconnected. No lock screen, no sign-in screen and no desktop
+were seen. The last overlay save is 23:01:23 (`/tmp/w11/w11-disk.overlay.ovlE`,
+434,508,006 bytes). `C:\Users` in that overlay holds only `All Users`,
+`Default`, `Default User`, `desktop.ini` and `Public`: auto-logon made no
+`Lunamix` profile folder.
+
+#### Run E2: auto-logon gave no desktop; sign-in screen, console, and services
+
+Run E2 started at 11:24:02 on December 23 from a copy of `ovlE`
+(`/tmp/w11/w11-disk.overlay.ovlE2`) with the same settings. Keys went to
+`/tmp/w11/keys-e2.txt`, shots to `/tmp/w11/e2-shots/`, log to
+`/tmp/w11/run-e2.log`.
+
+| Time (host) | Event |
+| --- | --- |
+| 11:24:02 | start |
+| 132.1 s / 164.3 s | `ntoskrnl` found / clock timer armed |
+| 11:31:26 - 11:31:57 | `autochk.exe` (PID 436) ran before Windows started |
+| 11:41:35 | black screen (shot-052, 6002 B); 20 processes with `LogonUI.exe` 448 and `dwm.exe` 488 from 970.1 s |
+| 11:48:18 | `Shift` pressed (1455.9 s) |
+| 11:50:02 | lock picture (shot-080, 713,962 B) |
+| 11:53:09 | `left` pressed (1747.0 s); lock picture without the clock (shot-092, 709,655 B) at 11:53:44 |
+| 11:54:44 | `left` pressed (1841.7 s); sign-in screen (shot-098, 633,760 B) at 11:55:38: `Administrator` selected with the password box, `Lunamix` below |
+| 11:56:35 - 12:03:04 | `Win+U` (1972.2 s), then `left` + `Win+U` (2071.1 s, 2074.4 s): tile-only screens (629-632 kB); utilman console window at 12:03:04 (shot-127, 460,205 B; 419,727 B at 12:04:24) |
+
+**Auto-logon gave no desktop.** With `AutoAdminLogon=1` and the four Winlogon
+values in the overlay, the boot ended on the lock picture, then the sign-in
+screen. No `Welcome` screen, no error dialog and no `explorer.exe` were seen.
+The process list at 12:36-12:42 held 26 processes: the 20 from boot plus
+`Utilman.exe` 1968 and 964, `conhost.exe` 2004 and 1296, `svchost.exe` 1904
+and `notepad.exe` 1804.
+
+**The console.** Two `utilman.exe` (a copy of `cmd.exe`) + `conhost.exe` pairs
+were running. Keys typed into the unfocused console window did not arrive (it
+stayed on `utilman.exe - C:\u1.txt`); after a mouse click into the other
+window, commands worked. Both consoles print at startup: "The system cannot
+find message text for message number 0x2350 in the message file for
+Application." and "Not enough memory resources are available to process this
+command." `ver` printed the same 0x2350 text. Files written with `>` hold text
+on screen with `type`, but the overlay reader returns zeros for them, so the
+answers below were read from the screen shots.
+
+| Command | Screen answer |
+| --- | --- |
+| `sc qc UserManager` | `[SC] QueryServiceConfig SUCCESS`: TYPE 20 WIN32_SHARE_PROCESS, START_TYPE 2 AUTO_START, BINARY_PATH `C:\Windows\system32\svchost.exe -k netsvcs -p`, DEPENDENCIES RpcSs, ProfSvc, SERVICE_START_NAME LocalSystem |
+| `net start UserManager` | "The requested service has already been started. More help is available by typing NET HELPMSG 2182." |
+| `sc query UserManager` | STATE 4 RUNNING (STOPPABLE, NOT_PAUSABLE, IGNORES_SHUTDOWN), WIN32_EXIT_CODE 0 |
+| `sc query StateRepository` | STATE 4 RUNNING (STOPPABLE, NOT_PAUSABLE, ACCEPTS_SHUTDOWN), WIN32_EXIT_CODE 0 (shot-284) |
+| `net config workstation` | "The LanmanWorkstation service is not started." then "Is it OK to start it? (Y/N) [Y]:" |
+| next queued line (`whoami /fqdn >> C:\t2.txt`) | read by that prompt: "This is an invalid response."; `n` + Enter cancelled the prompt |
+| `nltest /dsgetdc:MINWINPC` | "DNS server not authoritative for zone." |
+| `whoami /fqdn`, `echo %USERDOMAIN%`, `runas` | did not run in run E2: `whoami` was read by the service prompt, and the host disconnected at 12:42 |
+
+So in run E2 `UserManager` and `StateRepository` were `RUNNING` (in run D
+they were `STOPPED`), yet the auto-logon still gave no desktop. The emulator
+log stopped at 4699.3 s (12:42:21) and the emulator process was gone; the
+last overlay save is 12:42 (`ovlE2`, 1,657,380 blocks, 418.3 MiB,
+438,613,734 bytes), and the next run continues from it.
 
 #### Trim before/after table (no trim has a measured gain yet)
 
